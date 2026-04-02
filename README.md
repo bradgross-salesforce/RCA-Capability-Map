@@ -1,6 +1,6 @@
 # RCA Capability Map
 
-A single-file, zero-dependency HTML tool for tracking and visualising delivery status across a Salesforce Revenue Cloud Advanced (RCA) implementation programme. Built for governance leads and programme management to maintain a live, always-current view of capability coverage across release milestones — with built-in editing for adding and removing capabilities directly in the browser.
+A single-file, zero-dependency HTML tool for visualising delivery status across a Salesforce Revenue Cloud Advanced (RCA) implementation programme. Built for governance leads and programme management to maintain a live, always-current view of capability coverage across release milestones — with lightweight in-meeting editing and automatic session persistence.
 
 ---
 
@@ -8,12 +8,14 @@ A single-file, zero-dependency HTML tool for tracking and visualising delivery s
 
 Enterprise RCA implementations typically run multiple parallel workstreams. Without a shared view of what each pod is building, when it is targeted, and whether it is on track, governance conversations happen without a common frame of reference.
 
-This tool gives the governance body, stream leads, and client stakeholders a single artefact that answers three questions at a glance:
+This tool gives the governance body, stream leads, and client stakeholders a single artefact that answers four questions at a glance:
 
 - **What are we building?** — The full capability hierarchy across all domains
 - **When is it targeted?** — Release targeting per capability
 - **How are we tracking?** — Delivery status with at-risk and behind items surfaced immediately
 - **What's the detail?** — Description view surfaces capability definitions in a printable, screenshot-friendly format
+
+This is intentionally a **lightweight visual layer**, not a project management tool. Detailed tracking, versioning, and audit history belong in Jira, Confluence, and Google Sheets. The capability map fills the gap of a simple, shareable view for governance meetings.
 
 The source of truth is a Google Sheet maintained by pod leads. The viewer reflects it instantly on refresh. No server, no database, no build step — the entire tool is one HTML file.
 
@@ -77,14 +79,16 @@ The JavaScript parser reads all rows, indexes every `Cap ID`, then walks the `Re
 
 ### Filtering
 
-Four independent filters can be combined:
+Six independent filters can be combined (AND logic — all selected criteria must match):
 
 - **Status** — isolate a specific delivery state
 - **Release** — show only May 2026 or Oct 2026 items
 - **Domain** — focus on a single L1 column
 - **Complexity** — filter by Low / Medium / High customisation level
+- **Pod** — isolate a single team's scope
+- **Search** — free-text search across all fields (name, Cap ID, description, status, release, pod, complexity)
 
-Filters apply to both the Map view and the Description view.
+Filters apply to both the Map view and the Description view. Use the **Reset** button to clear all filters at once.
 
 ### Three Views
 
@@ -92,9 +96,9 @@ A view toggle in the toolbar switches between three modes:
 
 | View | Purpose |
 |------|---------|
-| **Map** | The default column-based capability map — one column per domain, grouped by functional area |
-| **Descriptions** | A flat, printable table showing only capabilities that have descriptions, grouped by domain and functional area. Designed for screenshots and PDF export. Respects Status, Release, and Domain filters. |
-| **Edit** | An editable hierarchy view where users can add new L3 capabilities and L4 sub-capabilities, or delete existing ones. Changes live in memory until exported via **Export CSV**. |
+| **Map** | The default column-based capability map — one column per domain, grouped by functional area. Click any domain header to collapse/expand it. |
+| **Descriptions** | A flat, printable table showing only capabilities that have descriptions, grouped by domain and functional area. Designed for screenshots and PDF export. Respects all filters. |
+| **Edit** | An editable hierarchy view where users can update status, complexity, and release inline via dropdowns, add new capabilities and sub-capabilities, or delete existing ones. Changes are auto-saved to the browser and persist across page refreshes. |
 
 ### Stats Bar
 
@@ -107,11 +111,12 @@ The header displays a live count of capabilities by status, calculated from the 
 ### For Governance / Programme Management
 
 1. Open the HTML file in any modern browser
-2. Paste the published Google Sheet CSV URL into the URL bar
+2. Paste the published Google Sheet CSV URL into the URL bar (the URL is saved automatically for next time)
 3. Click **Refresh from Sheet**
-4. Use filters to scope the view for meeting context (e.g. filter Status to "At Risk" for escalation reviews)
-5. Switch to **Descriptions** view for a printable summary of capability definitions
-6. Use **Export CSV** to snapshot the current data for records
+4. Use filters to scope the view for meeting context (e.g. filter Status to "At Risk" for escalation reviews, or use Search to find a specific capability)
+5. Click domain headers to collapse/expand columns when presenting a subset
+6. Switch to **Descriptions** view for a printable summary of capability definitions
+7. Use **Export CSV** to snapshot the current data for records
 
 ### For Pod Leads — Updating Status
 
@@ -121,19 +126,16 @@ The header displays a live count of capabilities by status, calculated from the 
 4. Optionally add a short note in `Definition/Description` — it appears as a hover tooltip
 5. Save — changes are live for anyone who refreshes the viewer
 
-### For Adding New Capabilities
+### For Live Meeting Edits
 
-Capabilities can be added in two ways:
-
-**Via the Edit view (recommended for quick adds):**
+The intended workflow for making updates during governance calls:
 
 1. Switch to the **Edit** view using the toggle in the toolbar
-2. Find the functional area where the capability belongs
-3. Click **+ Capability** (for L3) or **+ Sub-Capability** (for L4)
-4. Fill in the name, status, complexity, release, and description
-5. Click **Add** — the capability is immediately reflected in the Map and Description views
-6. Click **Export CSV** to save your changes as a file
-7. Upload the exported CSV back to Google Sheets to make changes permanent
+2. **Update status/complexity/release** — use the inline dropdowns on any row; changes reflect immediately in Map and Description views
+3. **Add a capability** — click **+ Capability** (L3) or **+ Sub-Capability** (L4) in the relevant functional area, fill in the fields, click **Add**
+4. **Delete a capability** — click the **x** button next to the row; sub-capabilities are also removed
+5. All changes are auto-saved to the browser and persist across page refreshes
+6. When done, click **Export CSV** and upload the file back to Google Sheets to make changes permanent
 
 **Via the Google Sheet directly:**
 
@@ -143,13 +145,6 @@ Capabilities can be added in two ways:
 4. Fill L columns only down to the level of the capability; leave deeper columns blank
 5. Set `Level` to L1, L2, L3, or L4
 6. Fill `Pod` and `Release`
-
-### For Deleting Capabilities
-
-1. Switch to the **Edit** view
-2. Click the **x** button next to the capability you want to remove
-3. Confirm the deletion — sub-capabilities are also removed
-4. Export CSV to persist the change
 
 ### Getting the Google Sheet CSV URL
 
@@ -177,57 +172,44 @@ The entire tool is a single HTML file with three logical sections:
 
 ```
 rca_capability_map_v2.html
-├── <style>          CSS — all visual styles, SLDS 2 design tokens as CSS custom properties
-├── <body>           HTML — header, URL bar, filter bar, legend, map/desc/edit views, README modal
+├── <style>          CSS — all visual styles, SLDS 2 design tokens, dark mode, collapse styles
+├── <body>           HTML — header, URL bar, filter bar (with search + pod), legend, views, modal
 └── <script>         JavaScript — CSV parser, hierarchy builder, renderers, filter logic, CRUD, file I/O
-    ├── CSV_DEFAULT       Embedded fallback data (current snapshot)
-    ├── PALETTE           Domain → colour mapping
-    ├── parseCSV()        Robust CSV parser handling quoted fields
-    ├── buildHierarchy()  Assembles L1→L4 tree from flat rows, detects orphans
-    ├── renderL1/L2/Item()  DOM string builders for map columns
-    ├── setView()         3-way view toggle (map / descriptions / edit)
-    ├── renderDescView()  Description table renderer, filter-aware
-    ├── renderEditView()  Edit mode renderer with add/delete controls
-    ├── saveNewCap()      Add capability with auto-generated Cap ID
-    ├── deleteCapability() Remove capability with cascade delete
-    ├── rebuildFromRows() Reconstruct CSV from in-memory data
-    ├── applyFilters()    Live DOM filtering across four dimensions
-    ├── buildStats()      Header stat chip calculation
-    ├── loadSheet()       Google Sheets URL fetch with CORS proxy fallback
-    └── dlCSV()           CSV export of currently loaded data
+    ├── CSV_DEFAULT          Embedded fallback data (base template)
+    ├── PALETTE              Domain → colour mapping
+    ├── parseCSV()           Robust CSV parser handling quoted fields
+    ├── buildHierarchy()     Assembles L1→L4 tree from flat rows, detects orphans
+    ├── renderL1/L2/Item()   DOM string builders for map columns (with collapse support)
+    ├── toggleCollapse()     Collapse/expand domain columns
+    ├── setView()            3-way view toggle (map / descriptions / edit)
+    ├── renderDescView()     Description table renderer, filter-aware
+    ├── renderEditView()     Edit mode with inline status/complexity/release dropdowns
+    ├── updateRowField()     Inline field update from Edit view dropdowns
+    ├── saveNewCap()         Add capability with auto-generated Cap ID
+    ├── deleteCapability()   Remove capability with cascade delete
+    ├── rebuildFromRows()    Reconstruct CSV from in-memory data
+    ├── rebuildMap()         Full rebuild + localStorage auto-save
+    ├── applyFilters()       Live DOM filtering across six dimensions + search
+    ├── buildStats()         Header stat chip calculation
+    ├── loadSheet()          Google Sheets URL fetch with CORS proxy fallback
+    ├── dlCSV()              CSV export of currently loaded data
+    └── main()               Init — restores from localStorage or falls back to default
 ```
 
 ---
 
 ## Potential Improvements
 
-### Data & Governance
-
-- **Inline status editing** — allow users to update status, complexity, and release directly in the Edit view without re-adding the row
-- **Change history / audit trail** — track who changed what status and when; currently the sheet has no versioning visible in the viewer
-- **Baseline comparison** — load two CSV snapshots and highlight what changed between them; useful for sprint-to-sprint governance reviews
-- **localStorage persistence** — auto-save edits to the browser so changes survive a page refresh without needing to export/re-import
-
 ### Viewer & UX
 
-- **Collapsed domains** — allow L1 columns to be collapsed to save horizontal space; useful when presenting a subset of domains
-- **Search / find** — a text search box to jump to a specific capability by name or Cap ID; becomes more valuable as the catalogue grows
-- **Dark mode** — SLDS 2 Cosmos supports dark mode natively; the CSS variable structure is already in place to support a `prefers-color-scheme` media query
-- **Responsive / mobile layout** — currently optimised for desktop; a stacked single-column layout for tablet use in client meetings would be useful
-- **Pod views** — re-introduce pod-based filtering and views once multiple pods are actively using the tool
-
-### Programme Metrics
-
-- **Progress bars on L1 headers** — a thin completion bar on each domain column header showing the percentage of capabilities at `On Target` or `Complete`
-- **Release burn-up chart** — a simple inline chart showing capabilities moving to Complete over time, built from dated CSV snapshots
-- **Complexity-weighted completion** — weight progress by High/Medium/Low complexity rather than raw count, giving a more accurate delivery health signal
+- **Responsive / tablet layout** — currently optimised for desktop; a stacked single-column layout for tablet use in client meetings would be useful
 - **Risk summary panel** — a collapsible sidebar listing all At Risk and Behind items with their release, separate from the map view
+- **Progress bars on L1 headers** — a thin completion bar on each domain column header showing the percentage of capabilities at `On Target` or `Complete`
 
 ### Infrastructure
 
 - **GitHub Actions auto-publish** — on push to main, publish the HTML to GitHub Pages so the governance team always has a URL to share rather than passing a file around
-- **CSV in the repo** — version-control the capability CSV alongside the viewer so the Git history becomes the audit trail
-- **Automated data validation** — a simple CI check that parses the CSV and fails if any orphaned rows, missing Cap IDs, or invalid status values are present
+- **Google Sheet enhancements** — add validation rules, conditional formatting, and Apps Script automation to the source sheet to strengthen it as the system of record for versioning and audit history
 
 ---
 
@@ -245,6 +227,9 @@ rca_capability_map_v2.html
 |---------|-------|
 | v0.1 | Initial release — embedded CSV, Google Sheet live refresh, five-dimension filtering, preset views, orphan detection, print stylesheet |
 | v0.2 | SLDS 2 / Cosmos theme, three-view toggle (Map / Descriptions / Edit), in-browser capability add/delete (CRUD), removed pod filtering and preset views, Salesforce logo, streamlined filter bar |
+| v0.3 | Updated default template with new hierarchy, added Approvals and Document Generation domains |
+| v0.4 | Fixed L4 parent matching in edit mode, added visual feedback for new items |
+| v0.5 | Search across all fields, localStorage persistence (CSV + Sheet URL), collapsible domain columns, dark mode (auto via OS setting), inline status/complexity/release editing in Edit view, re-added Pod filter |
 
 ---
 
